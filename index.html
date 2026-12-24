@@ -45,6 +45,8 @@ body,body *:not(i):not(svg):not(path){font-family:'Be Vietnam Pro',sans-serif!im
  .intro-with-calendar .copy{text-align:center}
 }
 
+
+#siteTopBtn{position:fixed;right:22px;bottom:22px;width:48px;height:48px;border-radius:50%;background:#1f5f8b;color:#fff;font-size:25px;line-height:1;box-shadow:0 4px 16px #0003;z-index:40;display:grid;place-items:center;opacity:0;visibility:hidden;transform:translateY(10px);transition:opacity .2s,transform .2s,visibility .2s}#siteTopBtn.visible{opacity:1;visibility:visible;transform:translateY(0)}#siteTopBtn:hover{background:#123b5d}@media(max-width:650px){#siteTopBtn{right:14px;bottom:16px;width:44px;height:44px}}
 </style>
 </head>
 <body>
@@ -97,6 +99,7 @@ body,body *:not(i):not(svg):not(path){font-family:'Be Vietnam Pro',sans-serif!im
 <section class="section contact" id="lienhe"><div class="wrap contact-grid"><div><div class="kicker">Thông tin liên hệ</div><h2>Kết nối với<br>Giáo xứ Hà Úc</h2><p>Xin vui lòng liên hệ giáo xứ để xác nhận thông tin hành chính, giờ lễ và các sinh hoạt mục vụ.</p><div class="contact-line"><b>ĐỊA CHỈ</b><span id="address">Địa chỉ giáo xứ – cần bổ sung chính xác</span></div><div class="contact-line"><b>ĐIỆN THOẠI</b><span id="phone">Chưa cập nhật</span></div><div class="contact-line"><b>EMAIL / FANPAGE</b><span id="social">Chưa cập nhật</span></div></div><div class="map" id="mapDisplay"><div style="padding:24px"><div style="font-size:34px">📍</div><b>Bản đồ Giáo xứ Hà Úc</b><br><small>Liên kết bản đồ sẽ được cập nhật trong phần quản trị.</small></div></div><div class="fanpage-box"><div class="fanpage-title">Fanpage Giáo xứ</div><div id="fanpageDisplay" class="fanpage-empty">Fanpage sẽ hiển thị tại đây khi được cập nhật đường dẫn trong phần quản trị.</div></div></div></section>
 </main>
 <footer><div class="wrap"><strong id="footerName">GIÁO XỨ HÀ ÚC</strong><small>Hiệp thông – Phụng vụ – Bác ái</small><small>© <span id="year"></span> Giáo xứ Hà Úc. Website truyền thông cộng đoàn.</small><button class="admin-link" id="adminOpen">Đăng nhập quản trị</button></div></footer>
+<button id="siteTopBtn" type="button" aria-label="Quay lại đầu trang" title="Quay lại đầu trang">↑</button>
 <div id="articlePage" class="article-page"><div class="article-wrap"><a class="article-back" href="/#tintuc">← Quay lại Tin tức Giáo phận</a><div id="articleMeta" class="article-meta"></div><h1 id="articleTitle" class="article-title"></h1><img id="articleCover" class="article-cover" alt="" style="display:none"><div id="articleBody" class="article-content"></div><div id="articleSource" class="source-credit"></div></div><button id="articleTopBtn" type="button" aria-label="Quay về đầu trang" title="Quay về đầu trang" style="position:fixed;right:22px;bottom:22px;width:46px;height:46px;border-radius:50%;background:#1f5f8b;color:#fff;font-size:22px;box-shadow:0 4px 16px #0003;z-index:30;display:grid;place-items:center;cursor:pointer">↑</button></div>
 </div>
 
@@ -276,6 +279,7 @@ async function loadLiturgicalCalendar(){
  }catch(error){console.error('Lịch phụng vụ:',error);host.innerHTML='<div class="calendar-error">Chưa tải được dữ liệu lịch. <button type="button" id="calendarRetry" style="color:#1f5f8b;text-decoration:underline;background:none">Thử lại</button></div>';$('#calendarRetry')?.addEventListener('click',loadLiturgicalCalendar)}
 }
 $('#articleTopBtn').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+const siteTopBtn=$('#siteTopBtn');const updateSiteTopBtn=()=>siteTopBtn?.classList.toggle('visible',window.scrollY>300);window.addEventListener('scroll',updateSiteTopBtn,{passive:true});siteTopBtn?.addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));updateSiteTopBtn();
 $('#menu').onclick=()=>$('#nav').classList.toggle('open');all('#nav a').forEach(a=>a.onclick=()=>$('#nav').classList.remove('open'));
 let adminSessionActive=false;
 async function hasAdminSession(){
