@@ -112,12 +112,16 @@ const seed={
 let data=structuredClone(seed);
 async function persist(){
  try{
+  // Luôn đồng bộ lên Supabase, không phụ thuộc cờ tải dữ liệu ban đầu.
+  const {error}=await supabaseClient.from('site_content').upsert({id:1,payload:data,updated_at:new Date().toISOString()});
+  if(error) throw error;
   localStorage.setItem(KEY,JSON.stringify(data));
-  if(supabaseReady){
-   const {error}=await supabaseClient.from('site_content').upsert({id:1,payload:data,updated_at:new Date().toISOString()});
-   if(error) throw error;
-  }
- }catch(e){console.error(e);toast('Không thể lưu dữ liệu lên máy chủ. Kiểm tra kết nối hoặc quyền truy cập.')}
+  return true;
+ }catch(e){
+  console.error('Supabase save error:',e);
+  toast('Lưu máy chủ thất bại: '+(e.message||'Vui lòng kiểm tra quyền Supabase và kết nối.'));
+  return false;
+ }
 }
 async function loadCloudData(){
  try{
@@ -160,7 +164,7 @@ $('#loginBtn').onclick=async()=>{
  $('#loginModal').style.display='none';$('#publicSite').style.display='none';$('#adminApp').style.display='block';adminPage('dashboard');
 }
 $('#viewSite').onclick=()=>{$('#adminApp').style.display='none';$('#publicSite').style.display='block';publicRender();window.scrollTo(0,0)};
-$('#logout').onclick=async()=>{await supabaseClient.auth.signOut();$('#adminApp').style.display='none';$('#publicSite').style.display='block';toast('Đã đăng xuất.')};
+$('#logout').onclick=async()=>{await supabaseClient.auth.signOut();$('#adminApp').style.display='none';$('#publicSite').style.display='block';publicRender();renderArticlePage();toast('Đã đăng xuất.')};
 all('.sidebtn').forEach(b=>b.onclick=()=>{ all('.sidebtn').forEach(x=>x.classList.toggle('active',x===b));adminPage(b.dataset.page)});
 function adminPage(page){
  const c=$('#adminContent');
