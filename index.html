@@ -101,7 +101,8 @@ function publicRender(){
  $('#gallery').innerHTML=data.gallery.filter(x=>x.published).slice(0,12).map(x=>`<div class="gallery-item">${x.image?`<img src="${x.image}" alt="${esc(x.title)}">`:'📷'}</div>`).join('')||'<p>Thư viện hình ảnh đang được cập nhật.</p>';
 }
 function renderArticlePage(){var postId=new URLSearchParams(location.search).get("post");if(!postId)return;var p=data.posts.find(function(x){return String(x.id)===postId});if(!p)return;$(".top").style.display="none";$(".header").style.display="none";$("main").style.display="none";$("footer").style.display="none";$("#articlePage").style.display="block";$("#articleTitle").textContent=p.title;$("#articleMeta").textContent=(p.category||"Tin tức Giáo phận")+" · "+(p.date||"");var cover=$("#articleCover");if(p.image){cover.src=p.image;cover.style.display="block"}else{cover.style.display="none"}$("#articleBody").innerHTML=p.bodyHtml&&window.DOMPurify?DOMPurify.sanitize(p.bodyHtml,{USE_PROFILES:{html:true}}):"<p>"+esc(p.body||p.excerpt)+"</p>";$("#articleSource").innerHTML=p.sourceUrl?"Nguồn: "+esc(p.sourceName||"Tổng Giáo phận Huế")+" · <a href=\""+esc(p.sourceUrl)+"\" target=\"_blank\" rel=\"noopener noreferrer\">Xem bài viết gốc</a>":""}
-$('#articleTopBtn').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});\n$('#menu').onclick=()=>$('#nav').classList.toggle('open');all('#nav a').forEach(a=>a.onclick=()=>$('#nav').classList.remove('open'));
+$('#articleTopBtn').onclick=()=>window.scrollTo({top:0,behavior:'smooth'});
+$('#menu').onclick=()=>$('#nav').classList.toggle('open');all('#nav a').forEach(a=>a.onclick=()=>$('#nav').classList.remove('open'));
 $('#adminOpen').onclick=()=>$('#loginModal').style.display='grid';$('#loginCancel').onclick=()=>$('#loginModal').style.display='none';
 $('#loginBtn').onclick=async()=>{
  const email=$('#username').value.trim(),password=$('#password').value;
