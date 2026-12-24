@@ -132,10 +132,13 @@ def parse_article(url):
     }
 
 def main():
-    headers = {"apikey": SERVICE_KEY, "Authorization": "Bearer " + SERVICE_KEY}
+    # Supabase sb_secret_* keys belong in the apikey header only; they are not JWTs.
+    # Do not send them as Authorization: Bearer, which can cause 403 responses.
+    headers = {"apikey": SERVICE_KEY}
     api = SUPABASE_URL + "/rest/v1/site_content"
     r = HTTP.get(api, params={"id": "eq.1", "select": "payload"}, headers=headers, timeout=30)
-    r.raise_for_status()
+    if not r.ok:
+        raise RuntimeError(f"Supabase read failed: HTTP {r.status_code}: {r.text[:1200]}")
     rows = r.json()
     if not rows:
         raise RuntimeError("site_content row id=1 chưa tồn tại. Hãy chạy schema Supabase trước.")
@@ -170,7 +173,8 @@ def main():
             json={"payload": payload, "updated_at": datetime.now(timezone.utc).isoformat()},
             timeout=45,
         )
-        patch.raise_for_status()
+        if not patch.ok:
+            raise RuntimeError(f"Supabase write failed: HTTP {patch.status_code}: {patch.text[:1200]}")
     print(json.dumps({"checked": len(links), "imported": len(added), "titles": added}, ensure_ascii=False))
 
 if __name__ == "__main__":
