@@ -199,8 +199,10 @@ async function loadLiturgicalCalendar(){
    const time=row?.querySelector('time'),info=row?.querySelector('.csc-litcal-info');
    if(!row||!time||!info){detail.innerHTML='<div class="detail-day">Chưa có thông tin cho ngày này.</div>';return}
    const title=info.querySelector('.csc-litcal-title')?.textContent.trim()||'Thông tin phụng vụ';
-   const notes=info.querySelector('.csc-litcal-notes');
-   const notesHtml=notes?notes.innerHTML:'';
+   const infoCopy=info.cloneNode(true);
+   infoCopy.querySelector('.csc-litcal-today')?.remove();
+   infoCopy.querySelector('.csc-litcal-title')?.remove();
+   const notesHtml=infoCopy.innerHTML;
    const lunar=time.querySelector('.csc-litcal-lunar')?.textContent.trim()||'';
    const parts=date.split('-');
    detail.innerHTML='<h4>Thông tin ngày đang xem</h4><div class="detail-day">'+parts[2]+'/'+parts[1]+'/'+parts[0]+' · '+title+(lunar?' · '+lunar:'')+'</div><div class="detail-body">'+notesHtml+'</div>';
