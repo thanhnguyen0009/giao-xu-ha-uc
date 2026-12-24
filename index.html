@@ -136,6 +136,6 @@ function saveSettings(){Object.assign(data.settings,{siteName:$('#sName').value,
 function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sao-luu-giao-xu-ha-uc.json';a.click();URL.revokeObjectURL(a.href)}
 function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!x.posts||!x.gallery||!x.schedule||!x.settings)throw Error();data=x;persist();publicRender();adminPage('dashboard');toast('Đã nhập dữ liệu.')}catch(err){toast('Tệp JSON không đúng định dạng.')}};r.readAsText(f)}
 function resetData(){if(!confirm('Khôi phục toàn bộ dữ liệu mẫu? Dữ liệu hiện tại sẽ bị thay thế.'))return;data=structuredClone(seed);persist();publicRender();adminPage('dashboard');toast('Đã khôi phục dữ liệu mẫu.')}
-$('#editCancel').onclick=()=>$('#editModal').style.display='none';$('#year').textContent=new Date().getFullYear();publicRender();loadCloudData();if(location.pathname.replace(/\\/+$/,'')==='/admin')$('#loginModal').style.display='grid';
+$('#editCancel').onclick=()=>$('#editModal').style.display='none';$('#year').textContent=new Date().getFullYear();publicRender();loadCloudData();if(location.pathname.replace(/\/+$/,'')==='/admin')$('#loginModal').style.display='grid';
 </script>
 </body></html>
