@@ -1,26 +1,44 @@
--- Giáo xứ Hà Úc: Supabase database bootstrap
--- Run this entire script once in Supabase Dashboard > SQL Editor.
-
+-- Giáo xứ Hà Úc: Supabase database bootstrap + administrator allowlist.
+-- Run this entire script in Supabase SQL Editor. Safe to re-run.
 create table if not exists public.site_content (
   id integer primary key check (id = 1),
   payload jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
-
 alter table public.site_content enable row level security;
+
+create table if not exists public.site_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.site_admins enable row level security;
+
+create or replace function public.is_site_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.site_admins
+    where user_id = (select auth.uid())
+  );
+$$;
+revoke all on function public.is_site_admin() from public;
+grant execute on function public.is_site_admin() to authenticated;
 
 drop policy if exists "Public can read site content" on public.site_content;
 create policy "Public can read site content"
-  on public.site_content for select
-  to anon, authenticated
+  on public.site_content for select to anon, authenticated
   using (id = 1);
 
 drop policy if exists "Authenticated admins can manage site content" on public.site_content;
-create policy "Authenticated admins can manage site content"
-  on public.site_content for all
-  to authenticated
-  using (id = 1)
-  with check (id = 1);
+drop policy if exists "Only site admins can manage content" on public.site_content;
+create policy "Only site admins can manage content"
+  on public.site_content for all to authenticated
+  using (id = 1 and public.is_site_admin())
+  with check (id = 1 and public.is_site_admin());
 
 insert into public.site_content (id, payload)
 values (
@@ -50,8 +68,11 @@ values (
 )
 on conflict (id) do nothing;
 
--- IMPORTANT:
--- Disable public sign-ups in Supabase Authentication settings.
--- Create trusted administrator accounts manually in Authentication > Users.
--- This policy grants write access to authenticated users, so only create accounts
--- for trusted site administrators. For multi-role editorial access, add role checks.
+-- After creating the trusted user in Supabase Authentication > Users,
+-- copy that user's UUID and run:
+-- insert into public.site_admins (user_id)
+-- values ('PASTE-AUTH-USER-UUID-HERE')
+-- on conflict (user_id) do nothing;
+--
+-- Disable public sign-ups in Authentication settings. Only allowlisted
+-- accounts in site_admins can open the admin panel or modify site_content.
