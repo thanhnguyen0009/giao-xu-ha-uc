@@ -191,6 +191,18 @@ function renderFanpage(url){
  const src='https://www.facebook.com/plugins/page.php?href='+encodeURIComponent(value)+'&tabs=timeline&width='+width+'&height=420&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true';
  box.className='fanpage-content';box.innerHTML='<iframe title="Fanpage Giáo xứ" width="'+width+'" height="420" style="display:block;width:100%;max-width:none;border:0" src="'+esc(src)+'" loading="lazy" scrolling="no" frameborder="0" allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>';
 }
+function getNewsPreviewText(post,usedTexts){
+ const candidates=[];
+ if(post.bodyHtml){
+  const doc=new DOMParser().parseFromString(post.bodyHtml,'text/html');
+  doc.querySelectorAll('p').forEach(p=>{const value=(p.textContent||'').replace(/\\s+/g,' ').trim();if(value.length>=45)candidates.push(value)});
+ }
+ if(post.excerpt)candidates.push(String(post.excerpt).trim());
+ const key=value=>value.toLocaleLowerCase('vi').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+ const unique=candidates.find(value=>{const k=key(value);return k&&!usedTexts.has(k)});
+ if(unique){usedTexts.add(key(unique));return unique.length>220?unique.slice(0,220).trimEnd()+'…':unique}
+ return 'Đọc bài viết để xem nội dung chi tiết.';
+}
 function getNewsPreviewImage(post,usedImages){
  const candidates=[];
  if(post.image)candidates.push(post.image);
@@ -215,8 +227,8 @@ function publicRender(){
   mapBox.innerHTML=(embedUrl?'<iframe src="'+esc(embedUrl)+'" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>':'')+(safeMapUrl?'<a href="'+esc(safeMapUrl)+'" target="_blank" rel="noopener noreferrer">Mở bản đồ trên Google Maps ↗</a>':'');
  }else{mapBox.innerHTML='<div style="padding:30px"><div style="font-size:40px">📍</div><b>Bản đồ Giáo xứ Hà Úc</b><br><small>Liên kết bản đồ sẽ được cập nhật trong phần quản trị.</small></div>'}
  const latestNews=data.posts.filter(p=>p.published).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
- const usedNewsImages=new Set();
- $('#newsCards').innerHTML=latestNews.map(p=>{const previewImage=getNewsPreviewImage(p,usedNewsImages);return `<article class="card"><div class="thumb">${previewImage?`<img src="${esc(previewImage)}" alt="">`:'🕊'}</div><div class="card-body"><div class="tag">${esc(p.category)} · ${esc(p.date)}</div><h3><a href="/?post=${encodeURIComponent(p.id)}">${esc(p.title)}</a></h3><p>${esc(p.excerpt)}</p><a class="more" href="/?post=${encodeURIComponent(p.id)}">ĐỌC THÊM →</a></div></article>`}).join('')||'<p>Chưa có bài viết được đăng.</p>';
+ const usedNewsImages=new Set(),usedNewsTexts=new Set();
+ $('#newsCards').innerHTML=latestNews.map(p=>{const previewImage=getNewsPreviewImage(p,usedNewsImages),previewText=getNewsPreviewText(p,usedNewsTexts);return `<article class="card"><div class="thumb">${previewImage?`<img src="${esc(previewImage)}" alt="">`:'🕊'}</div><div class="card-body"><div class="tag">${esc(p.category)} · ${esc(p.date)}</div><h3><a href="/?post=${encodeURIComponent(p.id)}">${esc(p.title)}</a></h3><p>${esc(previewText)}</p><a class="more" href="/?post=${encodeURIComponent(p.id)}">ĐỌC THÊM →</a></div></article>`}).join('')||'<p>Chưa có bài viết được đăng.</p>';
  $('#scheduleCards').innerHTML=data.schedule.map(x=>`<div class="schedule-item"><strong>${esc(x.day)}</strong><span>${esc(x.time)}</span><small>${esc(x.note)}</small></div>`).join('');
  const publishedGallery=data.gallery.filter(x=>x.published&&x.image).slice(0,12);
  const publishedDriveFolders=data.driveFolders.filter(x=>x.published);
