@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Daily import of new posts from the Archdiocese of Hue category into Supabase."""
+# This importer also refreshes previously imported posts to repair stale previews.
 import os, re, json, hashlib, html
 from datetime import datetime, timezone
 from urllib.parse import urljoin, urlparse
