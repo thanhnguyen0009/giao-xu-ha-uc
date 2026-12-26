@@ -1,6 +1,10 @@
 name: Daily Diocese News Sync
 
 on:
+  push:
+    paths:
+      - "scripts/sync_diocese_news.py"
+      - ".github/workflows/sync-diocese-news.yml"
   schedule:
     # 00:15 Vietnam time (17:15 UTC) every day
     - cron: "15 17 * * *"
