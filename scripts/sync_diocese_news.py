@@ -116,10 +116,26 @@ def parse_article(url):
     body_html = "".join(str(x) for x in article.contents)
     plain = text_of(article)
     excerpt = plain[:260] + ("…" if len(plain) > 260 else "")
+    # Prefer a page-specific social/WordPress featured image, then fall back
+    # to the first meaningful image inside the article body.
     image = ""
-    first_img = article.find("img")
-    if first_img:
-        image = first_img.get("src", "")
+    for selector, attr in [
+        ('meta[property="og:image"]', "content"),
+        ('meta[name="twitter:image"]', "content"),
+        ('meta[property="twitter:image"]', "content"),
+        ('link[rel="image_src"]', "href"),
+    ]:
+        node = soup.select_one(selector)
+        candidate = node.get(attr, "").strip() if node else ""
+        if candidate:
+            image = urljoin(url, candidate)
+            break
+    if not image:
+        for first_img in article.find_all("img"):
+            candidate = first_img.get("src", "").strip()
+            if candidate and not re.search(r"(logo|avatar|icon|placeholder|blank)", candidate, re.I):
+                image = candidate
+                break
     return {
         "title": title[:300],
         "date": date,
