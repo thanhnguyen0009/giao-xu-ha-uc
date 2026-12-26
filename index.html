@@ -195,10 +195,10 @@ function getNewsPreviewText(post,usedTexts){
  const candidates=[];
  if(post.bodyHtml){
   const doc=new DOMParser().parseFromString(post.bodyHtml,'text/html');
-  doc.querySelectorAll('p').forEach(p=>{const value=(p.textContent||'').replace(/\\s+/g,' ').trim();if(value.length>=45)candidates.push(value)});
+  doc.querySelectorAll('p').forEach(p=>{const value=(p.textContent||'').replace(/\s+/g,' ').trim();if(value.length>=45)candidates.push(value)});
  }
  if(post.excerpt)candidates.push(String(post.excerpt).trim());
- const key=value=>value.toLocaleLowerCase('vi').replace(/[^\\p{L}\\p{N}]+/gu,' ').trim();
+ const key=value=>value.toLocaleLowerCase('vi').replace(/\s+/g,' ').trim();
  const unique=candidates.find(value=>{const k=key(value);return k&&!usedTexts.has(k)});
  if(unique){usedTexts.add(key(unique));return unique.length>220?unique.slice(0,220).trimEnd()+'…':unique}
  return 'Đọc bài viết để xem nội dung chi tiết.';
