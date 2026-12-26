@@ -49,7 +49,7 @@ def parse_archive():
     return links[:40]
 
 def text_of(node):
-    return re.sub(r"\\s+", " ", node.get_text(" ", strip=True)).strip()
+    return re.sub(r"\s+", " ", node.get_text(" ", strip=True)).strip()
 
 def parse_article(url):
     soup = BeautifulSoup(get(url).text, "html.parser")
@@ -114,8 +114,17 @@ def parse_article(url):
                 tag.attrs.pop(attr, None)
 
     body_html = "".join(str(x) for x in article.contents)
+    # Use the first substantive paragraph as the preview, not an arbitrary
+    # fragment that may contain a repeated site-wide intro or image caption.
+    paragraphs = []
+    for paragraph in article.find_all("p"):
+        value = text_of(paragraph)
+        if len(value) >= 45 and value not in paragraphs:
+            paragraphs.append(value)
     plain = text_of(article)
-    excerpt = plain[:260] + ("…" if len(plain) > 260 else "")
+    excerpt = (paragraphs[0] if paragraphs else plain)[:260]
+    if len(paragraphs[0] if paragraphs else plain) > 260:
+        excerpt += "…"
     # Prefer a page-specific social/WordPress featured image, then fall back
     # to the first meaningful image inside the article body.
     image = ""
@@ -160,27 +169,46 @@ def main():
         raise RuntimeError("site_content row id=1 chưa tồn tại. Hãy chạy schema Supabase trước.")
     payload = rows[0].get("payload") or {}
     posts = payload.get("posts") or []
-    known = {clean_url(p.get("sourceUrl", "")) for p in posts if p.get("sourceUrl")}
+    by_url = {clean_url(p.get("sourceUrl", "")): p for p in posts if p.get("sourceUrl")}
     links = parse_archive()
-    added = []
+    added, refreshed = [], []
     for url in links:
         normalized = clean_url(url)
-        if normalized in known:
-            continue
         try:
-            post = parse_article(normalized)
-            post["id"] = int(hashlib.sha256(normalized.encode()).hexdigest()[:12], 16)
-            post["category"] = "Tin Giáo phận"
-            post["published"] = True
-            post["importedAt"] = datetime.now(timezone.utc).isoformat()
-            posts.insert(0, post)
-            known.add(normalized)
-            added.append(post["title"])
-            print("Imported:", post["title"])
+            fresh = parse_article(normalized)
+            existing = by_url.get(normalized)
+            if existing:
+                # Refresh previously imported article content so incorrect or
+                # duplicated previews are repaired from the original source.
+                for field in ("title", "date", "excerpt", "body", "bodyHtml", "image", "sourceUrl", "sourceName"):
+                    existing[field] = fresh[field]
+                refreshed.append(fresh["title"])
+                print("Refreshed:", fresh["title"])
+            else:
+                fresh["id"] = int(hashlib.sha256(normalized.encode()).hexdigest()[:12], 16)
+                fresh["category"] = "Tin Giáo phận"
+                fresh["published"] = True
+                fresh["importedAt"] = datetime.now(timezone.utc).isoformat()
+                posts.insert(0, fresh)
+                by_url[normalized] = fresh
+                added.append(fresh["title"])
+                print("Imported:", fresh["title"])
         except Exception as exc:
             print("Skipped:", normalized, exc)
 
-    if added:
+    # Remove accidental duplicate records for the same original article URL.
+    unique_posts, seen_urls = [], set()
+    for post in posts:
+        source_url = post.get("sourceUrl")
+        if source_url:
+            key = clean_url(source_url)
+            if key in seen_urls:
+                continue
+            seen_urls.add(key)
+        unique_posts.append(post)
+    posts = unique_posts
+
+    if added or refreshed:
         payload["posts"] = posts
         patch = HTTP.patch(
             api,
@@ -191,7 +219,7 @@ def main():
         )
         if not patch.ok:
             raise RuntimeError(f"Supabase write failed: HTTP {patch.status_code}: {patch.text[:1200]}")
-    print(json.dumps({"checked": len(links), "imported": len(added), "titles": added}, ensure_ascii=False))
+    print(json.dumps({"checked": len(links), "imported": len(added), "refreshed": len(refreshed), "titles": added, "refreshedTitles": refreshed}, ensure_ascii=False))
 
 if __name__ == "__main__":
     main()
